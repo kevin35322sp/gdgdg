@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Оформление заказа</title>
+  <!-- Telegram WebApp SDK для автоподстановки юзернейма -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Библиотека для генерации QR-кода -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b21;
+      --border: #2a2f3a;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #f0b90b; /* цвет Binance/BEP20 */
+      --accent-hover: #d8a609;
+      --success: #22c55e;
+      --input-bg: #111318;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .product-img {
+      width: 100%;
+      height: 240px;
+      object-fit: cover;
+      border-radius: 12px;
+      background-color: #232730;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    /* Радиокнопки граммовок */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .option-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .option-item.active {
+      border-color: var(--accent);
+      background-color: rgba(240, 185, 11, 0.08);
+    }
+
+    .option-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .option-item input[type="radio"] {
+      accent-color: var(--accent);
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    .option-weight {
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .option-price {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--accent);
+    }
+
+    /* Форма */
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    textarea,
+    select {
+      width: 100%;
+      background-color: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: none;
+      min-height: 44px;
+      overflow-y: hidden;
+      line-height: 1.4;
+    }
+
+    /* Кнопки */
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #111;
+    }
+
+    .btn-secondary {
+      background-color: #262b36;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-success {
+      background-color: var(--success);
+      color: #052e16;
+    }
+
+    /* Блок оплаты */
+    .pay-row {
+      background-color: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pay-info {
+      overflow: hidden;
+    }
+
+    .pay-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .pay-value {
+      font-size: 14px;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      background-color: #262b36;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:active {
+      background-color: var(--accent);
+      color: #111;
+    }
+
+    #qr-wrapper {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      background-color: #fff;
+      padding: 16px;
+      border-radius: 12px;
+      margin: 12px 0;
+    }
+
+    .pay-note {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin: 14px 0;
+      text-align: center;
+    }
+
+    .status-badge {
+      display: none;
+      text-align: center;
+      padding: 12px;
+      border-radius: 10px;
+      background-color: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .footer-link {
+      text-decoration: none;
+      display: block;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- КАРТОЧКА ТОВАРА -->
+    <div class="card">
+      <img id="product-img" class="product-img" src="" alt="Товар" />
+      <h1 id="product-name">Название позиции</h1>
+      <p class="subtitle">Выберите подходящую граммовку для заказа:</p>
+
+      <div class="options-list" id="weights-list">
+        <!-- Заполняется скриптом -->
+      </div>
+
+      <button type="button" class="btn btn-primary" id="btn-buy">Купить</button>
+    </div>
+
+    <!-- ФОРМА ДАННЫХ ПОЛУЧАТЕЛЯ -->
+    <div class="card hidden" id="form-card">
+      <div class="section-title">Данные для доставки</div>
+
+      <div class="form-group">
+        <label for="fio">ФИО Получателя:</label>
+        <input type="text" id="fio" placeholder="Иванов Иван Иванович" required />
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Номер телефона:</label>
+        <input type="tel" id="phone" placeholder="+380..." required />
+      </div>
+
+      <div class="form-group">
+        <label for="city">Населённый пункт:</label>
+        <input type="text" id="city" placeholder="Город / село" required />
+      </div>
+
+      <div class="form-group">
+        <label for="address">Полный адрес:</label>
+        <textarea id="address" rows="1" placeholder="Улица, дом, квартира или номер отделения" required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="zip">Ваш индекс:</label>
+        <input type="text" id="zip" placeholder="Например: 51900" required />
+      </div>
+
+      <div class="form-group">
+        <label for="delivery">Доставка:</label>
+        <select id="delivery">
+          <option value="Новая Почта">Новая Почта</option>
+          <option value="Укр Почта">Укр Почта</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="username">Ваш юзернейм:</label>
+        <input type="text" id="username" placeholder="@username" />
+      </div>
+
+      <button type="button" class="btn btn-primary" id="btn-to-pay">Перейти к оплате</button>
+    </div>
+
+    <!-- БЛОК ОПЛАТЫ -->
+    <div class="card hidden" id="pay-card">
+      <div class="section-title">Оплата заказа</div>
+
+      <div class="pay-row">
+        <div class="pay-info">
+          <div class="pay-label">Сеть</div>
+          <div class="pay-value" style="color: var(--accent);">BEP20 (BNB Smart Chain)</div>
+        </div>
+      </div>
+
+      <div class="pay-row">
+        <div class="pay-info">
+          <div class="pay-label">Адрес кошелька</div>
+          <div class="pay-value" id="pay-wallet"></div>
+        </div>
+        <button type="button" class="copy-btn" onclick="copyText('pay-wallet', this)">Копировать</button>
+      </div>
+
+      <div class="pay-row">
+        <div class="pay-info">
+          <div class="pay-label">Сумма к оплате (USDT)</div>
+          <div class="pay-value" id="pay-amount"></div>
+        </div>
+        <button type="button" class="copy-btn" onclick="copyText('pay-amount', this)">Копировать</button>
+      </div>
+
+      <button type="button" class="btn btn-secondary" id="btn-qr">Показать QR Code</button>
+      <div id="qr-wrapper">
+        <div id="qrcode"></div>
+      </div>
+
+      <p class="pay-note">
+        После перевода, пожалуйста, нажмите кнопку ниже, чтобы подтвердить оплату.
+      </p>
+
+      <button type="button" class="btn btn-success" id="btn-confirm">Подтвердить, что я перевёл</button>
+      <div class="status-badge" id="paid-status">
+        Статус обновлён: Оплачено. Ожидайте подтверждения от администратора.
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+    const CONFIG = {
+      BOT_TOKEN: "8621830384:AAGIszNuus3MgJhms53zkz6TJn0p5LqpENM",
+      ADMIN_CHAT_IDS: ["8228588168"], 
+      WALLET_ADDRESS: "0x2EE46eb9b5E3365437115b5cCB7316Bb3BE46Bb2",
+      PRODUCT_NAME: "CRATOM",
+      PRODUCT_IMAGE: "/140f3c7d-31dc-4729-a10a-dfc20a0b388e.webp",
+      USDT_BEP20_CONTRACT: "0x55d398326f99059fF775485246999027B3197955",
+      BSC_RPC: "https://bsc-dataseed.binance.org/"
+    };
+
+    const WEIGHT_OPTIONS = [
+      { id: "w50", label: "50 грамм", price: 40 },
+      { id: "w100", label: "100 грамм", price: 75 },
+      { id: "w200", label: "200 грамм", price: 130 },
+      { id: "w500", label: "500 грамм", price: 330 },
+      { id: "w1000", label: "1 кг", price: 600 }
+    ];
+
+
+    let sentMessages = [];
+    let currentOrderTextBase = "";
+    let selectedOption = WEIGHT_OPTIONS[0];
+    let walletBalanceText = "Баланс: ...";
+    let qrGenerated = false;
+
+    // Инициализация страницы
+    document.getElementById("product-name").textContent = CONFIG.PRODUCT_NAME;
+    document.getElementById("product-img").src = CONFIG.PRODUCT_IMAGE;
+    document.getElementById("pay-wallet").textContent = CONFIG.WALLET_ADDRESS;
+
+    // Подстановка юзернейма из Telegram WebApp или URL-параметра ?username=...
+    function detectTelegramUsername() {
+      let uname = "";
+      try {
+        if (window.Telegram && window.Telegram.WebApp) {
+          const tg = window.Telegram.WebApp;
+          tg.ready();
+          tg.expand();
+          if (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.username) {
+            uname = "@" + tg.initDataUnsafe.user.username;
+          }
+        }
+      } catch (e) {}
+
+      if (!uname) {
+        const params = new URLSearchParams(window.location.search);
+        const paramUser = params.get("username") || params.get("user") || params.get("tg");
+        if (paramUser) {
+          uname = paramUser.startsWith("@") ? paramUser : "@" + paramUser;
+        }
+      }
+
+      if (uname) {
+        document.getElementById("username").value = uname;
+      }
+    }
+    detectTelegramUsername();
+
+    // Рендер списка граммовок
+    const weightsListEl = document.getElementById("weights-list");
+    WEIGHT_OPTIONS.forEach((opt, idx) => {
+      const label = document.createElement("label");
+      label.className = "option-item" + (idx === 0 ? " active" : "");
+      label.innerHTML = `
+        <div class="option-left">
+          <input type="radio" name="weight" value="${opt.id}" ${idx === 0 ? "checked" : ""}>
+          <span class="option-weight">${opt.label}</span>
+        </div>
+        <span class="option-price">${opt.price} USDT</span>
+      `;
+      label.querySelector("input").addEventListener("change", () => {
+        selectedOption = opt;
+        document.querySelectorAll(".option-item").forEach(el => el.classList.remove("active"));
+        label.classList.add("active");
+        document.getElementById("pay-amount").textContent = String(opt.price);
+      });
+      weightsListEl.appendChild(label);
+    });
+
+
+    const addressEl = document.getElementById("address");
+    addressEl.addEventListener("input", function () {
+      this.style.height = "auto";
+      this.style.height = this.scrollHeight + "px";
+    });
+
+    document.getElementById("btn-buy").addEventListener("click", () => {
+      const formCard = document.getElementById("form-card");
+      formCard.classList.remove("hidden");
+      formCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+
+    async function fetchUsdtBalance() {
+      try {
+        const cleanAddr = CONFIG.WALLET_ADDRESS.toLowerCase().replace("0x", "").padStart(64, "0");
+        const data = "0x70a08231" + cleanAddr; 
+
+        const resp = await fetch(CONFIG.BSC_RPC, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "eth_call",
+            params: [{ to: CONFIG.USDT_BEP20_CONTRACT, data: data }, "latest"]
+          })
+        });
+        const json = await resp.json();
+        if (json.result && json.result !== "0x") {
+          const raw = BigInt(json.result);
+          const usdt = Number(raw / 10000000000000000n) / 100; 
+          return usdt.toFixed(2) + " USDT";
+        }
+      } catch (e) {
+        console.error("Ошибка получения баланса:", e);
+      }
+      return "— USDT";
+    }
+
+
+    function buildInlineKeyboard(balanceStr) {
+      return {
+        inline_keyboard: [
+          [
+            {
+              text: `Просмотр кошелька | ${balanceStr}`,
+              url: `https://bscscan.com/token/${CONFIG.USDT_BEP20_CONTRACT}?a=${CONFIG.WALLET_ADDRESS}`
+            }
+          ]
+        ]
+      };
+    }
+
+ 
+    async function sendOrderToTelegram(textBase) {
+      walletBalanceText = await fetchUsdtBalance();
+      const fullText = `${textBase}\n\nСтатус оплаты: Не оплачено`;
+      sentMessages = [];
+
+      for (const chatId of CONFIG.ADMIN_CHAT_IDS) {
+        try {
+          const res = await fetch(`https://api.telegram.org/bot${CONFIG.BOT_TOKEN}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text: fullText,
+              reply_markup: buildInlineKeyboard(walletBalanceText)
+            })
+          });
+          const data = await res.json();
+          if (data.ok && data.result) {
+            sentMessages.push({ chat_id: chatId, message_id: data.result.message_id });
+          }
+        } catch (err) {
+          console.error("Ошибка отправки в Telegram:", err);
+        }
+      }
+    }
+
+
+    async function updateStatusInTelegram() {
+      const freshBalance = await fetchUsdtBalance();
+      const updatedText = `${currentOrderTextBase}\n\nСтатус оплаты: Оплачено`;
+
+      for (const msg of sentMessages) {
+        try {
+          await fetch(`https://api.telegram.org/bot${CONFIG.BOT_TOKEN}/editMessageText`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: msg.chat_id,
+              message_id: msg.message_id,
+              text: updatedText,
+              reply_markup: buildInlineKeyboard(freshBalance)
+            })
+          });
+        } catch (err) {
+          console.error("Ошибка обновления сообщения:", err);
+        }
+      }
+    }
+
+
+    document.getElementById("btn-to-pay").addEventListener("click", async () => {
+      const fio = document.getElementById("fio").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const city = document.getElementById("city").value.trim();
+      const address = document.getElementById("address").value.trim();
+      const zip = document.getElementById("zip").value.trim();
+      const delivery = document.getElementById("delivery").value;
+      const username = document.getElementById("username").value.trim() || "Не указан";
+
+      if (!fio || !phone || !city || !address || !zip) {
+        alert("Пожалуйста, заполните все обязательные поля доставки.");
+        return;
+      }
+
+      const btn = document.getElementById("btn-to-pay");
+      btn.disabled = true;
+      btn.textContent = "Формирование заказа...";
+
+      currentOrderTextBase = [
+        "Новый покупатель",
+        `Позиция: ${CONFIG.PRODUCT_NAME}`,
+        `Граммовка: ${selectedOption.label} — ${selectedOption.price} USDT`,
+        `ФИО: ${fio}`,
+        `Телефон: ${phone}`,
+        `Населённый пункт: ${city}`,
+        `Адрес: ${address}`,
+        `Индекс: ${zip}`,
+        `Доставка: ${delivery}`,
+        `Юзернейм: ${username}`,
+        `На кошелёк: ${CONFIG.WALLET_ADDRESS}`
+      ].join("\n");
+
+      await sendOrderToTelegram(currentOrderTextBase);
+
+      document.getElementById("pay-amount").textContent = String(selectedOption.price);
+      const payCard = document.getElementById("pay-card");
+      payCard.classList.remove("hidden");
+      payCard.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      btn.disabled = false;
+      btn.textContent = "Перейти к оплате";
+    });
+
+
+    document.getElementById("btn-qr").addEventListener("click", () => {
+      const wrapper = document.getElementById("qr-wrapper");
+      const qrBox = document.getElementById("qrcode");
+      if (!qrGenerated) {
+        qrBox.innerHTML = "";
+
+        new QRCode(qrBox, {
+          text: CONFIG.WALLET_ADDRESS,
+          width: 180,
+          height: 180,
+          colorDark: "#000000",
+          colorLight: "#ffffff"
+        });
+        qrGenerated = true;
+      }
+      const isVisible = wrapper.style.display === "flex";
+      wrapper.style.display = isVisible ? "none" : "flex";
+      document.getElementById("btn-qr").textContent = isVisible ? "Показать QR Code" : "Скрыть QR Code";
+    });
+
+
+    document.getElementById("btn-confirm").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-confirm");
+      btn.disabled = true;
+      btn.textContent = "Отправка подтверждения...";
+
+      await updateStatusInTelegram();
+
+      btn.style.display = "none";
+      document.getElementById("paid-status").style.display = "block";
+    });
+
+
+    function copyText(elementId, buttonEl) {
+      const text = document.getElementById(elementId).textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const oldText = buttonEl.textContent;
+        buttonEl.textContent = "Скопировано";
+        setTimeout(() => (buttonEl.textContent = oldText), 1500);
+      });
+    }
+  </script>
+</body>
+</html>
